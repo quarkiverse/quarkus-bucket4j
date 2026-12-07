@@ -45,13 +45,15 @@ public final class BucketPodStorageFactory {
      */
     public static BucketPodStorage create(RateLimiterRuntimeConfig config, List<List<String>> registrations) {
         Map<MethodDescription, List<BucketPod>> pods = new HashMap<>();
+        // BucketConfiguration is immutable, so build it once per bucket key and share it between pods.
+        Map<String, BucketConfiguration> configurations = new HashMap<>();
         for (List<String> registration : registrations) {
             MethodDescription description = new MethodDescription(registration.get(CLASS_NAME),
                     registration.get(METHOD_NAME),
                     registration.subList(FIRST_PARAMETER_TYPE, registration.size()).toArray(new String[0]));
             String identityResolver = registration.get(IDENTITY_RESOLVER);
             pods.computeIfAbsent(description, k -> new ArrayList<>())
-                    .add(getBucketPod(config, description, registration.get(BUCKET),
+                    .add(getBucketPod(config, configurations, description, registration.get(BUCKET),
                             identityResolver.isEmpty() ? null : identityResolver));
         }
         // A method may be intercepted without a bucket registered for it, e.g. a
@@ -73,19 +75,22 @@ public final class BucketPodStorageFactory {
         return List.copyOf(entry);
     }
 
-    private static BucketPod getBucketPod(RateLimiterRuntimeConfig config, MethodDescription methodDescription, String key,
-            String identityResolverClassName) {
+    private static BucketPod getBucketPod(RateLimiterRuntimeConfig config, Map<String, BucketConfiguration> configurations,
+            MethodDescription methodDescription, String key, String identityResolverClassName) {
         Bucket bucketConfig = config.buckets().get(key);
         if (bucketConfig == null) {
             throw new IllegalStateException("missing limits config for " + key);
         }
-        ConfigurationBuilder builder = BucketConfiguration.builder();
-        for (Limit limit : bucketConfig.limits()) {
-            builder.addLimit(createBandwidth(limit));
-        }
+        BucketConfiguration bucketConfiguration = configurations.computeIfAbsent(key, k -> {
+            ConfigurationBuilder builder = BucketConfiguration.builder();
+            for (Limit limit : bucketConfig.limits()) {
+                builder.addLimit(createBandwidth(limit));
+            }
+            return builder.build();
+        });
         String id = bucketConfig.shared() ? key : key + methodDescription.hashCode();
         try {
-            return new BucketPod(id, builder.build(),
+            return new BucketPod(id, bucketConfiguration,
                     (Class<? extends IdentityResolver>) Thread.currentThread().getContextClassLoader()
                             .loadClass(Optional.ofNullable(identityResolverClassName).orElse(bucketConfig.identityResolver())));
         } catch (ClassNotFoundException e) {
