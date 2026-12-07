@@ -15,6 +15,15 @@
         "code",
         "maintenance"
       ]
+    },
+    {
+      "login": "omatheusmesmo",
+      "name": "Matheus Oliveira",
+      "avatar_url": "https://avatars.githubusercontent.com/u/99829531?v=4",
+      "profile": "http://blog.omatheusmesmo.dev",
+      "contributions": [
+        "maintenance"
+      ]
     }
   ],
   "contributorsPerLine": 7,
@@ -22,5 +31,6 @@
   "repoType": "github",
   "repoHost": "https://github.com",
   "projectName": "quarkus-bucket4j",
-  "projectOwner": "quarkiverse"
+  "projectOwner": "quarkiverse",
+  "commitType": "docs"
 }
