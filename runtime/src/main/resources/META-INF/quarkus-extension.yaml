@@ -1,13 +1,17 @@
-name: Bucket4j
-description: Control the request rate sent to your application
+---
+name: "Bucket4j"
+artifact: ${project.groupId}:${project.artifactId}:${project.version}
+description: "Control the request rate sent to your application"
 metadata:
+  short-name: "bucket4j"
   keywords:
-    - bucket4j
-    - rate-limiting
-    - rate-limiter
-    - limiter
-    - throttler
-  guide: https://quarkiverse.github.io/quarkiverse-docs/quarkus-bucket4j/dev/index.html
+    - "bucket4j"
+    - "rate-limiting"
+    - "rate-limiter"
+    - "limiter"
+    - "throttler"
+  guide: "https://docs.quarkiverse.io/quarkus-bucket4j/dev/index.html"
+  icon-url: "https://raw.githubusercontent.com/quarkiverse/quarkus-bucket4j/main/docs/modules/ROOT/assets/images/bucket4j-icon.png"
   categories:
     - "security"
   status: "experimental"
