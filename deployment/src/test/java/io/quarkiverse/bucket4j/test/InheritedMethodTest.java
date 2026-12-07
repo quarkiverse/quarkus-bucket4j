@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.quarkiverse.bucket4j.runtime.RateLimited;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 
 /**
  * Reproduces #154: a class-level {@link RateLimited} annotation also intercepts
@@ -24,7 +24,7 @@ import io.quarkus.test.QuarkusUnitTest;
 public class InheritedMethodTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest unitTest = new QuarkusUnitTest()
+    static final QuarkusExtensionTest unitTest = new QuarkusExtensionTest()
             .setArchiveProducer(() -> ShrinkWrap.create(JavaArchive.class)
                     .addClass(BaseResource.class)
                     .addClass(InheritingResource.class)

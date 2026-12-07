@@ -66,6 +66,9 @@ quarkus.rate-limiter.buckets.group1.limits[0].period: 1S
 | Version | Quarkus Version |
 | --- | --- |
 | ![1.x](https://img.shields.io/maven-central/v/io.quarkiverse.bucket4j/quarkus-bucket4j?versionPrefix=1.&color=cyan) | [![Quarkus](https://img.shields.io/badge/Quarkus-3.0+-purple.svg)](https://github.com/quarkusio/quarkus/releases/tag/3.0.0.Final) |
+| 4.x | [![Quarkus](https://img.shields.io/badge/Quarkus-4.0+-purple.svg)](https://github.com/quarkusio/quarkus/releases/tag/4.0.1) |
+
+4.x targets Quarkus 4 and requires JDK 21. If you are still on Quarkus 3, stay on 1.1.x, which is maintained from the `1.x` branch.
 
 ## Contributors ✨
 

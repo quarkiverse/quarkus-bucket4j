@@ -18,13 +18,14 @@ import org.jboss.jandex.IndexView;
 import org.jboss.jandex.MethodInfo;
 
 import io.quarkiverse.bucket4j.runtime.BucketPodStorage;
-import io.quarkiverse.bucket4j.runtime.BucketPodStorageRecorder;
+import io.quarkiverse.bucket4j.runtime.BucketPodStorageFactory;
 import io.quarkiverse.bucket4j.runtime.DefaultProxyManagerProducer;
 import io.quarkiverse.bucket4j.runtime.MethodDescription;
 import io.quarkiverse.bucket4j.runtime.RateLimitException;
 import io.quarkiverse.bucket4j.runtime.RateLimitExceptionMapper;
 import io.quarkiverse.bucket4j.runtime.RateLimited;
 import io.quarkiverse.bucket4j.runtime.RateLimitedInterceptor;
+import io.quarkiverse.bucket4j.runtime.RateLimiterRuntimeConfig;
 import io.quarkiverse.bucket4j.runtime.resolver.ConstantResolver;
 import io.quarkiverse.bucket4j.runtime.resolver.IdentityResolver;
 import io.quarkiverse.bucket4j.runtime.resolver.IpResolver;
@@ -32,12 +33,11 @@ import io.quarkus.arc.deployment.AdditionalBeanBuildItem;
 import io.quarkus.arc.deployment.BeanArchiveIndexBuildItem;
 import io.quarkus.arc.deployment.SyntheticBeanBuildItem;
 import io.quarkus.arc.deployment.UnremovableBeanBuildItem;
+import io.quarkus.core.deployment.service.ServiceRegistrar;
 import io.quarkus.deployment.Capabilities;
 import io.quarkus.deployment.Capability;
 import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
-import io.quarkus.deployment.annotations.ExecutionTime;
-import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.resteasy.common.spi.ResteasyJaxrsProviderBuildItem;
 import io.quarkus.resteasy.reactive.spi.ExceptionMapperBuildItem;
@@ -137,19 +137,25 @@ class Bucket4jProcessor {
     }
 
     @BuildStep
-    @Record(ExecutionTime.RUNTIME_INIT)
     void createBucketPodStorage(
-            BucketPodStorageRecorder recorder,
+            ServiceRegistrar registrar,
             List<RateLimitCheckBuildItem> rateLimitChecks,
             BuildProducer<SyntheticBeanBuildItem> syntheticBeans) {
-        rateLimitChecks.forEach(
-                item -> recorder.registerMethod(item.getMethodDescription(), item.getBucket(), item.getIdentityResolver()));
+        // only plain values (strings, immutable collections) may be captured by the service lambda
+        List<List<String>> registrations = rateLimitChecks.stream()
+                .map(item -> BucketPodStorageFactory.registration(item.getMethodDescription(), item.getBucket(),
+                        item.getIdentityResolver()))
+                .toList();
+
+        registrar.forService(BucketPodStorage.class)
+                .require(RateLimiterRuntimeConfig.class)
+                .onStart((ctx, config) -> BucketPodStorageFactory.create(config, registrations));
 
         syntheticBeans.produce(
                 SyntheticBeanBuildItem.configure(BucketPodStorage.class)
                         .scope(ApplicationScoped.class)
                         .unremovable()
-                        .runtimeProxy(recorder.create())
+                        .serviceValue(BucketPodStorage.class)
                         .setRuntimeInit()
                         .done());
     }
