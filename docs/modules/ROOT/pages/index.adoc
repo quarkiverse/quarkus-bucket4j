@@ -159,6 +159,64 @@ public static class RateLimitedMethods {
 IpResolver is provided out of the box. if you want a more complex segmentation, you can implement your own resolver.
 A custom resolver must be a valid CDI Bean.
 
+=== Distributed Storage (Redis, Hazelcast, ...)
+
+By default, bucket state is stored in memory in a local https://github.com/ben-manes/caffeine[Caffeine] cache, so each instance of your application enforces its own limits.
+The size of this cache is controlled by `quarkus.rate-limiter.max-size` and `quarkus.rate-limiter.keep-after-refill`.
+
+To share limits across several instances, store the buckets in any https://bucket4j.com/[backend supported by Bucket4j] (Redis, Hazelcast, Infinispan, JDBC, ...).
+The default `ProxyManager<String>` is a `@DefaultBean`, so producing your own `ProxyManager<String>` bean replaces it.
+No other configuration is needed.
+
+For example, to use Redis through Lettuce, add the Bucket4j Lettuce module:
+
+[source,xml]
+----
+<dependency>
+    <groupId>com.bucket4j</groupId>
+    <artifactId>bucket4j_jdk17-lettuce</artifactId>
+    <version>${bucket4j.version}</version>
+</dependency>
+----
+
+Then produce the `ProxyManager`:
+
+[source,java]
+----
+import java.time.Duration;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Produces;
+
+import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
+import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.github.bucket4j.redis.lettuce.Bucket4jLettuce;
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.codec.ByteArrayCodec;
+import io.lettuce.core.codec.RedisCodec;
+import io.lettuce.core.codec.StringCodec;
+
+public class RedisProxyManagerProducer {
+
+    @Produces
+    @ApplicationScoped
+    ProxyManager<String> proxyManager() {
+        RedisClient client = RedisClient.create("redis://localhost:6379");
+        StatefulRedisConnection<String, byte[]> connection = client
+                .connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE));
+        return Bucket4jLettuce.casBasedBuilder(connection)
+                // remove a bucket from Redis once it has been fully refilled for 10 seconds
+                .expirationAfterWrite(
+                        ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofSeconds(10)))
+                .build();
+    }
+}
+----
+
+NOTE: When you provide your own `ProxyManager`, the `quarkus.rate-limiter.max-size` and `quarkus.rate-limiter.keep-after-refill` properties no longer apply.
+Configure eviction on your `ProxyManager` instead, for example with `expirationAfterWrite` as shown above.
+
 [[extension-configuration-reference]]
 == Extension Configuration Reference
 
