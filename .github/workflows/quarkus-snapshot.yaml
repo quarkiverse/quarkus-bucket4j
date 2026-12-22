@@ -17,5 +17,5 @@ jobs:
     uses: quarkiverse/.github/.github/workflows/quarkus-ecosystem-ci.yml@main
     secrets: inherit
     with:
-      ecosystem_ci_repo_path: quarkiverse-omnifaces
+      ecosystem_ci_repo_path: quarkiverse-bucket4j
       java_version: 21
